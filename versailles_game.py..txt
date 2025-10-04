@@ -1,0 +1,236 @@
+import random
+import time
+import os
+
+# --- Game Data ---
+QUESTIONS = [
+    {
+        "question": "Which of the following was a key territorial loss for Germany, returned to France after being annexed in 1871?",
+        "options": ["Rhineland", "Alsace-Lorraine", "Sudetenland", "Austria"],
+        "correct": "b",
+        "einstein_hint": "Ah, a classic territorial dispute! It is a region known for its unique blend of German and French cultures. France felt its return was a matter of national pride."
+    },
+    {
+        "question": "The Treaty of Versailles included the infamous 'War Guilt Clause.' What article number was it?",
+        "options": ["Article 231", "Article 101", "Article 404", "Article 50"],
+        "correct": "a",
+        "einstein_hint": "Such a simple number for such a heavy burden! It is a prime number, you know. The sum of its digits is 6."
+    },
+    {
+        "question": "The treaty severely restricted Germany's military. What was the maximum number of soldiers allowed in the German army?",
+        "options": ["500,000", "250,000", "100,000", "1,000,000"],
+        "correct": "c",
+        "einstein_hint": "Ze Allied powers wanted a number large enough to maintain internal order, but far too small to threaten its neighbours. Think of ze smallest six-figure number."
+    },
+    {
+        "question": "Germany's navy was also cut down. How many submarines was it allowed to possess?",
+        "options": ["Six", "Twelve", "Two", "None"],
+        "correct": "d",
+        "einstein_hint": "Ze U-boat was a terrifying weapon in the Great War. The victors wanted to eliminate this threat entirely. The number is as absolute as absolute zero!"
+    },
+    {
+        "question": "The final reparations sum was set in 1921 by an Inter-Allied Commission. What was that sum in German gold marks?",
+        "options": ["50 billion", "269 billion", "132 billion", "85 billion"],
+        "correct": "c",
+        "einstein_hint": "An astronomical figure! It was meant to cripple ze German economy for decades. It is a number composed of three distinct digits."
+    },
+    {
+        "question": "The treaty forbade Germany from uniting with another specific German-speaking nation. This 'Anschluss' was forbidden with which nation?",
+        "options": ["Poland", "Czechoslovakia", "Austria", "Switzerland"],
+        "correct": "c",
+        "einstein_hint": "This smaller nation shared a language and a long history with Germany. Its name sounds a bit like a continent down under, ja?"
+    },
+    {
+        "question": "The Rhineland was to be a demilitarized zone to act as a buffer for one of the Allied nations. Which country insisted on this for its security?",
+        "options": ["Great Britain", "United States", "Belgium", "France"],
+        "correct": "d",
+        "einstein_hint": "Which nation shared a direct, long, and often contentious border with Germany? Their desire for security was paramount after being invaded twice in 50 years."
+    },
+    {
+        "question": "The 'Free City of Danzig' was created, but which country was given control of its foreign affairs and customs?",
+        "options": ["Germany", "Lithuania", "Poland", "The League of Nations"],
+        "correct": "c",
+        "einstein_hint": "This new arrangement gave a newly independent nation vital access to the sea. It was a corridor to the Baltic, so to speak."
+    },
+    {
+        "question": "Germany's High Seas Fleet was scuttled by its own sailors to avoid being handed over. In which British naval base did this mass scuttling occur?",
+        "options": ["Scapa Flow", "Kiel", "Wilhelmshaven", "Heligoland Bight"],
+        "correct": "a",
+        "einstein_hint": "A remote and famous naval anchorage in the north of Great Britain. The name flows off the tongue, does it not? A grand 'flow' of water in Scotland."
+    },
+    {
+        "question": "One major Allied power's delegation refused to sign the treaty in protest of Japanese claims to former German concessions in their country. Which country was it?",
+        "options": ["Japan", "Italy", "China", "Brazil"],
+        "correct": "c",
+        "einstein_hint": "A great nation of the East felt betrayed at Versailles, seeing its sovereignty traded away. This sense of injustice fueled nationalism there for years to come."
+    }
+]
+
+# --- Game State ---
+lives = 3
+current_question_index = 0
+helplines = {
+    "computer": True,
+    "einstein": True,
+    "bait": True
+}
+
+# --- Helper Functions ---
+def clear_screen():
+    """Clears the terminal screen."""
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def display_status():
+    """Displays the teacher's situation, lives, and available helplines."""
+    print("=" * 60)
+    print("        TREATY OF VERSAILLES: CAN YOU SAVE YOUR TEACHER?")
+    print("=" * 60)
+    
+    teacher_plank = "👨‍🏫" + " " * (10 - current_question_index) + "🌊" * (current_question_index)
+    shark_tank = " " * 11 + "🦈"
+
+    print("\n" + teacher_plank)
+    print(shark_tank)
+    
+    print("\n" + "❤️ " * lives)
+    print(f"Question: {current_question_index + 1}/{len(QUESTIONS)}")
+    
+    available_helplines = []
+    if helplines["computer"]: available_helplines.append("💻 Computer")
+    if helplines["einstein"]: available_helplines.append("🧠 Einstein")
+    if helplines["bait"]: available_helplines.append("🐟 Bait")
+    
+    print("Helplines Available: " + ", ".join(available_helplines))
+    print("-" * 60)
+
+def ask_question(q_data):
+    """Displays a question and its options."""
+    print(f"Question {current_question_index + 1}: {q_data['question']}\n")
+    options_dict = {}
+    for i, option in enumerate(q_data['options']):
+        key = chr(97 + i) # a, b, c, d
+        options_dict[key] = option
+        print(f"  {key}) {option}")
+    return options_dict
+
+def use_helpline(q_data, current_options):
+    """Handles the logic for using a helpline."""
+    while True:
+        choice = input("Which helpline? (computer, einstein, bait): ").lower()
+        if choice in helplines and helplines[choice]:
+            helplines[choice] = False # Use the helpline
+            if choice == "computer":
+                print("\n💻 The computer whirs to life...")
+                time.sleep(1)
+                print("...eliminating two incorrect options.")
+                correct_key = q_data['correct']
+                incorrect_keys = [k for k in current_options.keys() if k != correct_key]
+                random.shuffle(incorrect_keys)
+                # Keep one random incorrect answer and the correct one
+                keys_to_keep = {correct_key, incorrect_keys.pop()}
+                # Gray out the other two
+                for key, val in list(current_options.items()):
+                    if key not in keys_to_keep:
+                        current_options[key] = "[Eliminated]"
+                return True, "" # Returns True indicating a helpline was used
+            
+            elif choice == "einstein":
+                print("\n🧠 Einstein appears in a puff of chalk dust...")
+                time.sleep(1)
+                print(f'"{q_data["einstein_hint"]}"')
+                return True, ""
+            
+            elif choice == "bait":
+                print("\nYou throw a juicy historical debate into the shark tank...")
+                time.sleep(2)
+                success = random.choice([True, False])
+                if success:
+                    print("🐟 SUCCESS! The sharks are distracted arguing about historiography!")
+                    print("They let you bypass the question.")
+                    return True, "bypass"
+                else:
+                    print("🐟 FAILURE! A shark swallows it whole. 'We require facts, not theories!'")
+                    print("You still have to answer!")
+                    return True, ""
+        elif choice in helplines and not helplines[choice]:
+            print("You've already used that helpline!")
+        else:
+            print("Invalid helpline choice.")
+
+# --- Main Game Loop ---
+clear_screen()
+print("The scent of salt and fear hangs in the air.")
+time.sleep(2)
+print("Your history teacher is on a plank overlooking a tank of circling sharks.")
+time.sleep(2)
+print("Answer 10 questions on the Treaty of Versailles. Three mistakes, and it's feeding time.\n")
+input("Press Enter to begin...")
+
+while lives > 0 and current_question_index < len(QUESTIONS):
+    clear_screen()
+    display_status()
+    
+    question_data = QUESTIONS[current_question_index]
+    options = ask_question(question_data)
+    
+    valid_inputs = list(options.keys()) + ['h']
+    user_answer = ""
+    
+    while user_answer not in valid_inputs:
+        prompt = "\nYour answer (a, b, c, d) or 'h' for a helpline: "
+        user_answer = input(prompt).lower()
+
+        if user_answer == 'h':
+            helpline_used, result = use_helpline(question_data, options)
+            if result == "bypass":
+                current_question_index += 1
+                time.sleep(3)
+                break # Break from the answer loop and go to the next question
+            else:
+                # Re-display the question with updated options/hints
+                clear_screen()
+                display_status()
+                options = ask_question(question_data)
+                user_answer = "" # Reset to re-ask for input
+        elif user_answer not in valid_inputs:
+            print("Invalid input. Please choose a, b, c, d, or h.")
+
+    if user_answer == "": # This happens if a helpline bypasses the question
+        continue
+
+    # --- Check the Answer ---
+    if user_answer == question_data['correct']:
+        print(f"\nCorrect! The answer was {options[user_answer]}.")
+        print("The plank holds steady. For now.")
+        current_question_index += 1
+    else:
+        print(f"\nIncorrect! The correct answer was {question_data['correct']}) {options[question_data['correct']]}.")
+        lives -= 1
+        print(f"The plank groans and slides forward... You have {lives} lives left.")
+        current_question_index += 1
+
+    time.sleep(3)
+
+# --- End Game ---
+clear_screen()
+if lives > 0:
+    print("=" * 60)
+    print("            CONGRATULATIONS! YOU'VE WON!")
+    print("=" * 60)
+    print("\nYou answered the final question correctly!")
+    time.sleep(2)
+    print("The sharks look up, thoroughly impressed, and swim away.")
+    time.sleep(2)
+    print("\n👨‍🏫 Your teacher scrambles back to safety.")
+    print("'I never doubted you! A+ for the semester!'")
+    print("\n[YOU HAVE SAVED YOUR TEACHER!]")
+else:
+    print("=" * 60)
+    print("                   GAME OVER")
+    print("=" * 60)
+    print("\nYou ran out of lives.")
+    time.sleep(2)
+    print("\n*CRACK!*")
+    time.sleep(1)
+    print("The plank snaps! Your teacher's scream is cut short by a splash.")
+    print("\n[THE SHARKS HAVE BEEN FED.]")
